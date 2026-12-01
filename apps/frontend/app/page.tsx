@@ -9,12 +9,12 @@ const initialChats: Chat[] = [];
 const starter: {id:number;from:string;text:string;time:string}[] = [];
 
 export default function Home() {
- const [chats,setChats]=useState<Chat[]>(()=>{if(typeof window==="undefined")return initialChats;try{return JSON.parse(localStorage.getItem("rolly.chats")||"null")??initialChats;}catch{return initialChats;}});
+ const [chats,setChats]=useState<Chat[]>(()=>{if(typeof window==="undefined")return initialChats;try{const saved=JSON.parse(localStorage.getItem("rolly.chats")||"null")??initialChats;return Array.isArray(saved)?saved.filter((chat:Chat)=>!["Команда Rolly","Александр","Дизайн и идеи","Мама","Илья","Заметки"].includes(chat.name)):[];}catch{return initialChats;}});
  const [active,setActive]=useState<number | null>(null);
  const [query,setQuery]=useState("");
  const [tab,setTab]=useState("Все");
  const [message,setMessage]=useState("");
- const [messages,setMessages]=useState<Record<number,typeof starter>>(()=>{if(typeof window==="undefined")return {1:starter};try{return JSON.parse(localStorage.getItem("rolly.messages")||"null")??{};}catch{return {1:starter};}});
+ const [messages,setMessages]=useState<Record<number,typeof starter>>(()=>{if(typeof window==="undefined")return {};try{const saved=JSON.parse(localStorage.getItem("rolly.messages")||"null")??{};delete saved[1];return saved;}catch{return {}; }});
  const [showInfo,setShowInfo]=useState(false);
  const [mobileList,setMobileList]=useState(true);
  const [dark,setDark]=useState(()=>typeof window==="undefined"?true:localStorage.getItem("rolly.theme")!=="light");
@@ -43,6 +43,6 @@ export default function Home() {
    <div className="composer"><button className="icon-btn attach" aria-label="Прикрепить файл"><Paperclip/></button><button className="icon-btn attach" aria-label="Смайлы"><Smile/></button><input value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}}} placeholder="Сообщение..." /><button className="send-btn" onClick={sendMessage} aria-label="Отправить"><Send size={19}/></button></div>
    <div className="composer-hint">Rolly · автономный режим · сообщения хранятся на этом устройстве</div></> : <div className="welcome-empty"><div className="welcome-mark">r</div><h2>Rolly</h2><p>Выберите чат или создайте новый, чтобы начать общение.</p><span>Ваши переписки будут храниться на этом устройстве.</span><button onClick={createChat}><Plus size={18}/> Создать чат</button></div>}
   </section>
-  {showInfo&&<aside className="info-panel"><div className="info-top"><b>Информация</b><button className="icon-btn" onClick={()=>setShowInfo(false)}><X/></button></div><div className="info-profile"><span className="avatar big" style={{background:selected.color}}>{selected.avatar}</span><h3>{selected?.name||"Rolly"}</h3><span>{selected?.online?"в сети":selected?"информация о чате":"Пока нет чатов"}</span></div><div className="info-actions"><button><Bell/>Уведомления</button><button><Archive/>В архив</button><button onClick={()=>setDark(!dark)}><Settings/>Переключить тему</button><button><CircleHelp/>Помощь</button></div><p className="info-note">Rolly открыт без регистрации и входа. Сейчас чаты и тема сохраняются только на этом устройстве; серверной синхронизации пока нет.</p></aside>}
+  {showInfo&&<aside className="info-panel"><div className="info-top"><b>Информация</b><button className="icon-btn" onClick={()=>setShowInfo(false)}><X/></button></div><div className="info-profile"><span className="avatar big" style={{background:selected?.color||"#3288d8"}}>{selected?.avatar||"R"}</span><h3>{selected?.name||"Rolly"}</h3><span>{selected?.online?"в сети":selected?"информация о чате":"Пока нет чатов"}</span></div><div className="info-actions"><button><Bell/>Уведомления</button><button><Archive/>В архив</button><button onClick={()=>setDark(!dark)}><Settings/>Переключить тему</button><button><CircleHelp/>Помощь</button></div><p className="info-note">Rolly открыт без регистрации и входа. Сейчас чаты и тема сохраняются только на этом устройстве; серверной синхронизации пока нет.</p></aside>}
  </main>;
 }
