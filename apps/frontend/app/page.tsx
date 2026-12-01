@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Archive, Bell, Check, CheckCheck, ChevronDown, CircleHelp, Image, Menu, MessageCircle, MoreHorizontal, Paperclip, Phone, Plus, Search, Send, Settings, Smile, Users, Video, X } from "lucide-react";
 
@@ -20,28 +20,32 @@ const starter = [
 ];
 
 export default function Home() {
- const [chats,setChats]=useState(initialChats);
+ const [chats,setChats]=useState<Chat[]>(()=>{if(typeof window==="undefined")return initialChats;try{return JSON.parse(localStorage.getItem("rolly.chats")||"null")||initialChats;}catch{return initialChats;}});
  const [active,setActive]=useState(1);
  const [query,setQuery]=useState("");
  const [tab,setTab]=useState("Все");
  const [message,setMessage]=useState("");
- const [messages,setMessages]=useState<Record<number,typeof starter>>({1:starter});
+ const [messages,setMessages]=useState<Record<number,typeof starter>>(()=>{if(typeof window==="undefined")return {1:starter};try{return JSON.parse(localStorage.getItem("rolly.messages")||"null")||{1:starter};}catch{return {1:starter};}});
  const [showInfo,setShowInfo]=useState(false);
  const [mobileList,setMobileList]=useState(true);
- const [dark,setDark]=useState(true);
+ const [dark,setDark]=useState(()=>typeof window==="undefined"?true:localStorage.getItem("rolly.theme")!=="light");
+ useEffect(()=>{localStorage.setItem("rolly.chats",JSON.stringify(chats));},[chats]);
+ useEffect(()=>{localStorage.setItem("rolly.messages",JSON.stringify(messages));},[messages]);
+ useEffect(()=>{localStorage.setItem("rolly.theme",dark?"dark":"light");},[dark]);
+ function createChat(){const name=window.prompt("Имя нового чата");if(!name?.trim())return;const id=Date.now();const chat:Chat={id,name:name.trim(),avatar:name.trim().slice(0,1).toUpperCase(),color:"#3288d8",message:"Новый чат",time:"Сейчас",unread:0};setChats(prev=>[chat,...prev]);setActive(id);setMobileList(false);setMessages(prev=>({...prev,[id]:[]}));}
  const selected=chats.find(c=>c.id===active) || chats[0];
  const visible=useMemo(()=>chats.filter(c=>(c.name.toLowerCase().includes(query.toLowerCase())||c.message.toLowerCase().includes(query.toLowerCase()))&&(tab==="Все"||(tab==="Непрочитанные"&&c.unread>0)||(tab==="Личные"&&!c.group))),[chats,query,tab]);
  const current=messages[active]||[];
  function sendMessage(){const value=message.trim();if(!value)return;setMessages(prev=>({...prev,[active]:[...(prev[active]||[]),{id:Date.now(),from:"me",text:value,time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}]}));setChats(prev=>prev.map(c=>c.id===active?{...c,message:value,time:"Сейчас"}:c));setMessage("");}
  return <main className={dark?"app":"app light"}>
   <aside className={mobileList?"sidebar":"sidebar hide-mobile"}>
-   <header className="topbar"><button className="icon-btn menu-btn" aria-label="Меню"><Menu/></button><div className="brand"><span className="brand-mark">r</span><span>rolly</span></div><button className="icon-btn" aria-label="Настройки" onClick={()=>setShowInfo(!showInfo)}><Settings size={19}/></button></header>
+   <header className="topbar"><button className="icon-btn menu-btn" aria-label="Меню" title="Меню" onClick={()=>setShowInfo(!showInfo)}><Menu/></button><div className="brand"><span className="brand-mark">r</span><span>rolly</span></div><button className="icon-btn" aria-label="Настройки" onClick={()=>setShowInfo(!showInfo)}><Settings size={19}/></button></header>
    <div className="search-wrap"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по чатам"/><button className="icon-btn tiny"><ChevronDown size={15}/></button></div>
    <nav className="tabs">{["Все","Непрочитанные","Личные"].map(t=><button key={t} onClick={()=>setTab(t)} className={tab===t?"active":""}>{t}</button>)}</nav>
    <div className="chat-list">{visible.map(chat=><button key={chat.id} className={"chat-row "+(active===chat.id?"selected":"")} onClick={()=>{setActive(chat.id);setMobileList(false);setChats(prev=>prev.map(c=>c.id===chat.id?{...c,unread:0}:c));}}>
     <span className="avatar" style={{background:chat.color}}>{chat.avatar}{chat.online&&<i/>}</span><span className="chat-copy"><span className="chat-line"><b>{chat.name}</b><time>{chat.time}</time></span><span className="chat-line preview"><span>{chat.message}</span>{chat.unread>0&&<em>{chat.unread}</em>}</span></span>
    </button>)}</div>
-   <button className="new-chat" aria-label="Новый чат"><Plus size={24}/></button>
+   <button className="new-chat" aria-label="Новый чат" title="Создать чат" onClick={createChat}><Plus size={24}/></button>
    <footer className="sidebar-foot"><span className="profile-avatar">Я</span><span><b>Мой профиль</b><small>Настройки аккаунта</small></span><MoreHorizontal size={19}/></footer>
   </aside>
   <section className={mobileList?"conversation hide-mobile":"conversation"}>
@@ -50,6 +54,6 @@ export default function Home() {
    <div className="composer"><button className="icon-btn attach" aria-label="Прикрепить файл"><Paperclip/></button><button className="icon-btn attach" aria-label="Смайлы"><Smile/></button><input value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}}} placeholder="Сообщение..." /><button className="send-btn" onClick={sendMessage} aria-label="Отправить"><Send size={19}/></button></div>
    <div className="composer-hint">Rolly · личные сообщения защищены настройками вашего аккаунта</div>
   </section>
-  {showInfo&&<aside className="info-panel"><div className="info-top"><b>Информация</b><button className="icon-btn" onClick={()=>setShowInfo(false)}><X/></button></div><div className="info-profile"><span className="avatar big" style={{background:selected.color}}>{selected.avatar}</span><h3>{selected.name}</h3><span>{selected.online?"в сети":"информация о чате"}</span></div><div className="info-actions"><button><Bell/>Уведомления</button><button><Archive/>В архив</button><button onClick={()=>setDark(!dark)}><Settings/>Переключить тему</button><button><CircleHelp/>Помощь</button></div><p className="info-note">Демонстрационный интерфейс Rolly. Сообщения пока хранятся только в состоянии этой страницы.</p></aside>}
+  {showInfo&&<aside className="info-panel"><div className="info-top"><b>Информация</b><button className="icon-btn" onClick={()=>setShowInfo(false)}><X/></button></div><div className="info-profile"><span className="avatar big" style={{background:selected.color}}>{selected.avatar}</span><h3>{selected.name}</h3><span>{selected.online?"в сети":"информация о чате"}</span></div><div className="info-actions"><button><Bell/>Уведомления</button><button><Archive/>В архив</button><button onClick={()=>setDark(!dark)}><Settings/>Переключить тему</button><button><CircleHelp/>Помощь</button></div><p className="info-note">Демонстрационный интерфейс Rolly. Переписки и тема сохраняются локально на этом устройстве. Серверная синхронизация появится позже.</p></aside>}
  </main>;
 }
