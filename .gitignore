@@ -1,0 +1,7 @@
+node_modules/
+.next/
+out/
+mobile/android/
+.env*
+!.env.example
+.DS_Store
