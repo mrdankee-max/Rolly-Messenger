@@ -9,7 +9,8 @@
     "apk": "npm run build && cd mobile && npx cap sync android && cd android && ./gradlew assembleDebug"
   },
   "workspaces": [
-    "apps/frontend"
+    "apps/frontend",
+    "mobile"
   ],
   "devDependencies": {
     "@capacitor/cli": "^6.2.0"
@@ -22,6 +23,7 @@
     "@capacitor/preferences": "^6.0.0",
     "@capacitor/haptics": "^6.0.0",
     "@capacitor/splash-screen": "^6.0.0",
-    "@capacitor/filesystem": "^6.0.0"
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/core": "^6.2.0"
   }
 }
